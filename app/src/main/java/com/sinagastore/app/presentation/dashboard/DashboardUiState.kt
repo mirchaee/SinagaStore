@@ -10,11 +10,22 @@ data class DashboardUiState(
     val todayIncome: Long = 0L,
     val todayExpense: Long = 0L,
     val totalProducts: Int = 0,
+    val trackedProducts: Int = 0,
+    val untrackedProducts: Int = 0,
     val lowStockProducts: Int = 0,
+    val outOfStockProducts: Int = 0,
+    val negativeStockProducts: Int = 0,
+    val trackedStockValue: Long = 0L,
     val totalReceivables: Long = 0L,
     val totalPayables: Long = 0L,
     val totalTransactions: Int = 0,
+    val uninitializedAccounts: Int = 0,
+    val unadjustedInspections: Int = 0,
+    val overpayments: Int = 0,
+    val revenueConflicts: Int = 0,
+    val incompleteRevenueDays: Int = 0,
     val recentTransactions: List<DashboardTransaction> = emptyList(),
+    val isStoreInitialized: Boolean = false,
     val isReportComplete: Boolean = false,
     val isLoading: Boolean = false,
     val errorMessage: String? = null
@@ -37,7 +48,10 @@ enum class DashboardTransactionType {
     RECEIVABLE_PAYMENT,
     PAYABLE_PAYMENT,
     CAPITAL,
-    PERSONAL_WITHDRAWAL
+    PERSONAL_WITHDRAWAL,
+    SALE_RETURN,
+    PURCHASE_RETURN,
+    ADJUSTMENT
 }
 
 enum class DashboardAction {
