@@ -31,6 +31,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.sinagastore.app.data.local.entity.PartyRole
 import com.sinagastore.app.presentation.dashboard.DashboardAction
 import com.sinagastore.app.presentation.dashboard.DashboardScreen
 import com.sinagastore.app.presentation.inventory.AddProductScreen
@@ -44,6 +45,7 @@ import com.sinagastore.app.presentation.inventory.StockFormScreen
 import com.sinagastore.app.presentation.inventory.StockHistoryScreen
 import com.sinagastore.app.presentation.inventory.StockOperationScreen
 import com.sinagastore.app.presentation.inventory.UnitScreen
+import com.sinagastore.app.presentation.party.PartyScreen
 import com.sinagastore.app.presentation.preview.DesignSystemScreen
 import com.sinagastore.app.ui.component.SinagaButton
 import com.sinagastore.app.ui.component.SinagaButtonType
@@ -381,6 +383,24 @@ fun SinagaNavigation(
                 )
             }
 
+            composable(SinagaDestination.CUSTOMER.route) {
+                PartyScreen(
+                    pageRole = PartyRole.CUSTOMER,
+                    onBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable(SinagaDestination.SUPPLIER.route) {
+                PartyScreen(
+                    pageRole = PartyRole.SUPPLIER,
+                    onBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
             composable(SinagaDestination.TRANSACTION.route) {
                 SinagaMenuScreen(
                     title = "Transaksi",
@@ -448,7 +468,9 @@ fun SinagaNavigation(
                             it != SinagaDestination.ADD_PRODUCT &&
                             it != SinagaDestination.CATEGORY &&
                             it != SinagaDestination.UNIT &&
-                            it != SinagaDestination.STOCK_OPNAME
+                            it != SinagaDestination.STOCK_OPNAME &&
+                            it != SinagaDestination.CUSTOMER &&
+                            it != SinagaDestination.SUPPLIER
                 }
                 .forEach { destination ->
                     composable(destination.route) {
@@ -604,10 +626,7 @@ private fun SinagaNavigationIcon(
             join = StrokeJoin.Round
         )
 
-        fun point(
-            x: Float,
-            y: Float
-        ): Offset {
+        fun point(x: Float, y: Float): Offset {
             return Offset(x * unit, y * unit)
         }
 
