@@ -280,4 +280,92 @@ interface StockMoveDao {
         """
     )
     fun observeNegativeStockProducts(): Flow<List<InventoryView>>
+
+    @Query(
+        """
+        SELECT
+            m.id AS id,
+            d.id AS docId,
+            d.at_ms AS atMs,
+            d.day AS day,
+            d.kind AS kind,
+            d.note AS note,
+            m.delta_qty AS deltaQty,
+            m.delta_value AS deltaValue
+        FROM stock_move AS m
+        INNER JOIN item AS i
+            ON i.id = m.item_id
+        INNER JOIN pack AS k
+            ON k.id = i.pack_id
+        INNER JOIN document AS d
+            ON d.id = i.doc_id
+        WHERE k.product_id = :productId
+        ORDER BY d.at_ms ASC, m.id ASC
+        """
+    )
+    fun observeStockHistory(
+        productId: Long
+    ): Flow<List<StockHistoryRow>>
+
+    @Query(
+        """
+        SELECT
+            p.id AS id,
+            p.code AS code,
+            p.name AS name,
+            p.variant AS variant,
+            p.category_id AS categoryId,
+            c.name AS categoryName,
+            u.name AS unitName,
+            p.min_qty AS minQty,
+            v.qty AS qty,
+            v.stock_value AS stockValue,
+            k.price AS price
+        FROM product AS p
+        INNER JOIN unit AS u
+            ON u.id = p.base_unit_id
+        LEFT JOIN category AS c
+            ON c.id = p.category_id
+        LEFT JOIN inventory AS v
+            ON v.id = p.id
+        LEFT JOIN pack AS k
+            ON k.product_id = p.id
+            AND k.unit_id = p.base_unit_id
+            AND k.factor = 1
+        WHERE p.archived = 0
+        ORDER BY p.name COLLATE NOCASE ASC, p.id ASC
+        """
+    )
+    fun observeInventoryCatalog(): Flow<List<InventoryCatalogRow>>
+}
+
+data class StockHistoryRow(
+    val id: Long,
+    val docId: Long,
+    val atMs: Long,
+    val day: String,
+    val kind: String,
+    val note: String?,
+    val deltaQty: Long,
+    val deltaValue: Long
+)
+
+data class InventoryCatalogRow(
+    val id: Long,
+    val code: String,
+    val name: String,
+    val variant: String?,
+    val categoryId: Long?,
+    val categoryName: String?,
+    val unitName: String,
+    val minQty: Long,
+    val qty: Long?,
+    val stockValue: Long?,
+    val price: Long?
+) {
+    val displayName: String
+        get() = listOfNotNull(
+            name,
+            variant?.takeIf { it.isNotBlank() }
+        ).joinToString(" ")
 }

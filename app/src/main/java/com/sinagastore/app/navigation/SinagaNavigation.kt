@@ -1,25 +1,13 @@
 package com.sinagastore.app.navigation
 
+import android.net.Uri
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -33,18 +21,48 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.sinagastore.app.presentation.dashboard.DashboardAction
 import com.sinagastore.app.presentation.dashboard.DashboardScreen
+import com.sinagastore.app.presentation.inventory.AddProductScreen
+import com.sinagastore.app.presentation.inventory.ArchivedProductScreen
+import com.sinagastore.app.presentation.inventory.CategoryScreen
+import com.sinagastore.app.presentation.inventory.InventoryScreen
+import com.sinagastore.app.presentation.inventory.ProductDetailScreen
+import com.sinagastore.app.presentation.inventory.ProductDetailViewModel
+import com.sinagastore.app.presentation.inventory.ProductManagementScreen
+import com.sinagastore.app.presentation.inventory.StockFormScreen
+import com.sinagastore.app.presentation.inventory.StockHistoryScreen
+import com.sinagastore.app.presentation.inventory.StockOperationScreen
+import com.sinagastore.app.presentation.inventory.UnitScreen
 import com.sinagastore.app.presentation.preview.DesignSystemScreen
 import com.sinagastore.app.ui.component.SinagaButton
 import com.sinagastore.app.ui.component.SinagaButtonType
 import com.sinagastore.app.ui.component.SinagaCard
+
+private const val PRODUCT_DETAIL_ROUTE =
+    "product_detail/{productCode}"
+
+private const val PRODUCT_MANAGEMENT_ROUTE =
+    "product_management/{productId}"
+
+private const val ARCHIVED_PRODUCT_ROUTE =
+    "archived_products"
+
+private const val STOCK_FORM_ROUTE =
+    "stock_form/{productId}"
+
+private const val STOCK_HISTORY_ROUTE =
+    "stock_history/{productId}"
 
 @Composable
 fun SinagaNavigation(
@@ -60,7 +78,8 @@ fun SinagaNavigation(
         backStackEntry?.destination?.route
     )
 
-    val showBottomBar = currentDestination?.isBottomBar == true
+    val showBottomBar =
+        currentDestination?.isBottomBar == true
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -124,17 +143,240 @@ fun SinagaNavigation(
             }
 
             composable(SinagaDestination.INVENTORY.route) {
-                SinagaMenuScreen(
-                    title = "Inventaris",
-                    description = "Kelola barang dan persediaan toko.",
-                    destinations = listOf(
-                        SinagaDestination.ADD_PRODUCT,
-                        SinagaDestination.CATEGORY,
-                        SinagaDestination.UNIT,
-                        SinagaDestination.STOCK_OPNAME
-                    ),
-                    onDestinationSelected = {
-                        navController.openDestination(it)
+                Column(
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(
+                            onClick = {
+                                navController.navigate(
+                                    ARCHIVED_PRODUCT_ROUTE
+                                ) {
+                                    launchSingleTop = true
+                                }
+                            }
+                        ) {
+                            Text("Arsip Barang")
+                        }
+                    }
+
+                    InventoryScreen(
+                        onAddProduct = {
+                            navController.openDestination(
+                                SinagaDestination.ADD_PRODUCT
+                            )
+                        },
+                        onCategory = {
+                            navController.openDestination(
+                                SinagaDestination.CATEGORY
+                            )
+                        },
+                        onUnit = {
+                            navController.openDestination(
+                                SinagaDestination.UNIT
+                            )
+                        },
+                        onStockOpname = {
+                            navController.openDestination(
+                                SinagaDestination.STOCK_OPNAME
+                            )
+                        },
+                        onProductClick = { productCode ->
+                            navController.openProductDetail(
+                                productCode
+                            )
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            composable(
+                route = PRODUCT_DETAIL_ROUTE,
+                arguments = listOf(
+                    navArgument("productCode") {
+                        type = NavType.StringType
+                    }
+                )
+            ) {
+                val detailViewModel: ProductDetailViewModel =
+                    hiltViewModel()
+
+                val detailState by detailViewModel.uiState
+                    .collectAsStateWithLifecycle()
+
+                val detail = detailState.detail
+
+                Column(
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    if (detail != null) {
+                        val product = detail.product
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(
+                                    rememberScrollState()
+                                )
+                                .padding(horizontal = 12.dp),
+                            horizontalArrangement =
+                                Arrangement.spacedBy(8.dp)
+                        ) {
+                            if (!product.archived) {
+                                TextButton(
+                                    onClick = {
+                                        navController.openProductManagement(
+                                            product.id
+                                        )
+                                    }
+                                ) {
+                                    Text("Kelola Barang")
+                                }
+
+                                TextButton(
+                                    onClick = {
+                                        navController.openStockForm(
+                                            product.id
+                                        )
+                                    }
+                                ) {
+                                    Text(
+                                        if (detail.quantity == null) {
+                                            "Catat Stok Awal"
+                                        } else {
+                                            "Stok Opname"
+                                        }
+                                    )
+                                }
+                            }
+
+                            TextButton(
+                                onClick = {
+                                    navController.openStockHistory(
+                                        product.id
+                                    )
+                                }
+                            ) {
+                                Text("Riwayat Stok")
+                            }
+                        }
+                    }
+
+                    ProductDetailScreen(
+                        onBack = {
+                            navController.popBackStack()
+                        },
+                        modifier = Modifier.weight(1f),
+                        viewModel = detailViewModel
+                    )
+                }
+            }
+
+            composable(
+                route = PRODUCT_MANAGEMENT_ROUTE,
+                arguments = listOf(
+                    navArgument("productId") {
+                        type = NavType.LongType
+                    }
+                )
+            ) {
+                ProductManagementScreen(
+                    onBack = {
+                        navController.popBackStack()
+                    },
+                    onArchived = {
+                        val returned = navController.popBackStack(
+                            route = SinagaDestination.INVENTORY.route,
+                            inclusive = false
+                        )
+
+                        if (!returned) {
+                            navController.navigateToMainDestination(
+                                SinagaDestination.INVENTORY
+                            )
+                        }
+                    }
+                )
+            }
+
+            composable(ARCHIVED_PRODUCT_ROUTE) {
+                ArchivedProductScreen(
+                    onBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable(SinagaDestination.ADD_PRODUCT.route) {
+                AddProductScreen(
+                    onBack = {
+                        navController.popBackStack()
+                    },
+                    onSaved = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable(SinagaDestination.CATEGORY.route) {
+                CategoryScreen(
+                    onBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable(SinagaDestination.UNIT.route) {
+                UnitScreen(
+                    onBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable(SinagaDestination.STOCK_OPNAME.route) {
+                StockOperationScreen(
+                    onBack = {
+                        navController.popBackStack()
+                    },
+                    onProductSelected = { productId ->
+                        navController.openStockForm(productId)
+                    }
+                )
+            }
+
+            composable(
+                route = STOCK_FORM_ROUTE,
+                arguments = listOf(
+                    navArgument("productId") {
+                        type = NavType.LongType
+                    }
+                )
+            ) {
+                StockFormScreen(
+                    onBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable(
+                route = STOCK_HISTORY_ROUTE,
+                arguments = listOf(
+                    navArgument("productId") {
+                        type = NavType.LongType
+                    }
+                )
+            ) {
+                StockHistoryScreen(
+                    onBack = {
+                        navController.popBackStack()
                     }
                 )
             }
@@ -202,10 +444,13 @@ fun SinagaNavigation(
             SinagaDestination.entries
                 .filter {
                     !it.isBottomBar &&
-                            it != SinagaDestination.DESIGN_SYSTEM
+                            it != SinagaDestination.DESIGN_SYSTEM &&
+                            it != SinagaDestination.ADD_PRODUCT &&
+                            it != SinagaDestination.CATEGORY &&
+                            it != SinagaDestination.UNIT &&
+                            it != SinagaDestination.STOCK_OPNAME
                 }
                 .forEach { destination ->
-
                     composable(destination.route) {
                         SinagaPlaceholderScreen(
                             title = destination.title,
@@ -216,6 +461,48 @@ fun SinagaNavigation(
                     }
                 }
         }
+    }
+}
+
+private fun NavHostController.openProductDetail(
+    productCode: String
+) {
+    if (productCode.isBlank()) return
+
+    val encodedCode = Uri.encode(productCode)
+
+    navigate("product_detail/$encodedCode") {
+        launchSingleTop = true
+    }
+}
+
+private fun NavHostController.openProductManagement(
+    productId: Long
+) {
+    if (productId <= 0L) return
+
+    navigate("product_management/$productId") {
+        launchSingleTop = true
+    }
+}
+
+private fun NavHostController.openStockForm(
+    productId: Long
+) {
+    if (productId <= 0L) return
+
+    navigate("stock_form/$productId") {
+        launchSingleTop = true
+    }
+}
+
+private fun NavHostController.openStockHistory(
+    productId: Long
+) {
+    if (productId <= 0L) return
+
+    navigate("stock_history/$productId") {
+        launchSingleTop = true
     }
 }
 
@@ -272,9 +559,7 @@ private fun SinagaBottomBar(
                         onDestinationSelected(destination)
                     },
                     icon = {
-                        SinagaNavigationIcon(
-                            destination = destination
-                        )
+                        SinagaNavigationIcon(destination)
                     },
                     label = {
                         Text(
@@ -319,7 +604,10 @@ private fun SinagaNavigationIcon(
             join = StrokeJoin.Round
         )
 
-        fun point(x: Float, y: Float): Offset {
+        fun point(
+            x: Float,
+            y: Float
+        ): Offset {
             return Offset(x * unit, y * unit)
         }
 
@@ -386,7 +674,6 @@ private fun SinagaNavigationIcon(
                 line(3f, 7f, 21f, 7f)
                 line(17f, 3f, 21f, 7f)
                 line(17f, 11f, 21f, 7f)
-
                 line(3f, 17f, 21f, 17f)
                 line(3f, 17f, 7f, 13f)
                 line(3f, 17f, 7f, 21f)
@@ -450,7 +737,7 @@ private fun SinagaMenuScreen(
                     color = MaterialTheme.colorScheme.onBackground
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(Modifier.height(6.dp))
 
                 Text(
                     text = description,
@@ -458,7 +745,7 @@ private fun SinagaMenuScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(Modifier.height(12.dp))
             }
         }
 
@@ -500,7 +787,7 @@ private fun SinagaPlaceholderScreen(
             textAlign = TextAlign.Center
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(Modifier.height(12.dp))
 
         Text(
             text = "Fitur ini sedang dalam tahap pengembangan.",
@@ -509,7 +796,7 @@ private fun SinagaPlaceholderScreen(
             textAlign = TextAlign.Center
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(Modifier.height(24.dp))
 
         SinagaButton(
             text = "Kembali",
